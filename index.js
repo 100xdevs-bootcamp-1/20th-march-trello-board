@@ -84,7 +84,7 @@ app.post("/organization", authMiddleware, (req, res) => {
 app.post("/add-member-to-organization", authMiddleware, (req, res) => {
     const userId = req.userId;
     const organizationId = req.body.organizationId;
-    const memerUserUsername = req.body.memerUserUsername;
+    const memberUserUsername = req.body.memberUserUsername;
 
     const organization = ORGANIZATIONS.find(org => org.id === organizationId);
 
@@ -95,7 +95,7 @@ app.post("/add-member-to-organization", authMiddleware, (req, res) => {
         return
     }
 
-    const memberUser = USERS.find(u => u.username === memerUserUsername);
+    const memberUser = USERS.find(u => u.username === memberUserUsername);
 
     if (!memberUser) {
         res.status(411).json({
@@ -126,8 +126,6 @@ app.get("/organization", authMiddleware, (req, res) => {
 
     const organization = ORGANIZATIONS.find(org => org.id === organizationId);
 
-    console.log(organization);
-    console.log(userId);
     if (!organization || organization.admin !== userId) {
         res.status(411).json({
             message: "Either this org doesnt exist or you are not an admin of this org"
@@ -172,7 +170,7 @@ app.put("/issues", (req, res) => {
 app.delete("/members", authMiddleware, (req, res) => {
     const userId = req.userId;
     const organizationId = req.body.organizationId;
-    const memerUserUsername = req.body.memberUserUsername;
+    const memberUserUsername = req.body.memberUserUsername;
 
     const organization = ORGANIZATIONS.find(org => org.id === organizationId);
 
@@ -183,7 +181,7 @@ app.delete("/members", authMiddleware, (req, res) => {
         return
     }
 
-    const memberUser = USERS.find(u => u.username === memerUserUsername);
+    const memberUser = USERS.find(u => u.username === memberUserUsername);
 
     if (!memberUser) {
         res.status(411).json({
@@ -192,7 +190,7 @@ app.delete("/members", authMiddleware, (req, res) => {
         return
     }
 
-    organization.members = organization.members.filter(user => user.id !== memberUser.id);
+    organization.members = organization.members.filter(id => id !== memberUser.id);
 
     res.json({
         message: "member deleted!"
