@@ -1,0 +1,15 @@
+{
+  "BOARDS_ID": 4,
+  "BOARDS": [
+    {
+      "id": 2,
+      "title": "fe",
+      "organizationId": 2
+    },
+    {
+      "id": 3,
+      "title": "foo",
+      "organizationId": 3
+    }
+  ]
+}
