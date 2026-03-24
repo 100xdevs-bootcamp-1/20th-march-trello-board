@@ -1,0 +1,20 @@
+{
+  "USERS_ID": 3,
+  "USERS": [
+    {
+      "username": "rohit",
+      "password": "foobarbaz",
+      "id": 1
+    },
+    {
+      "username": "sarfi",
+      "password": "foobarbaz",
+      "id": 2
+    },
+    {
+      "username": "bittu",
+      "password": "foobarbaz",
+      "id": 3
+    }
+  ]
+}
