@@ -1,9 +1,10 @@
 const jwt = require("jsonwebtoken");
+const { JWT_SECRET } = require("./config");
 
 function authMiddleware(req, res, next) {
     const token = req.headers.token; // jwt
 
-    const decoded = jwt.verify(token, "attlasiationsupersecret123123password");
+    const decoded = jwt.verify(token, JWT_SECRET);
     const userId = decoded.userId;
     if (userId) {
         req.userId = userId;
