@@ -1,6 +1,7 @@
 const express = require("express");
 const jwt = require("jsonwebtoken");
 const { authMiddleware } = require("./middleware")
+const {JWT_SECRET} =  require("./config")
 
 let USERS_ID = 1;
 let ORGANIZATION_ID = 1;
@@ -56,7 +57,7 @@ app.post("/signin", (req, res) => {
 
     const token = jwt.sign({
         userId: userExists.id
-    }, "attlasiationsupersecret123123password");
+    }, JWT_SECRET);
     // create a jwt for the user
 
     res.json({
@@ -72,7 +73,7 @@ app.post("/organization", authMiddleware, (req, res) => {
         title: req.body.title,
         description: req.body.description,
         admin: userId,
-        members: []
+        members: [] 
     })
 
     res.json({
@@ -82,41 +83,90 @@ app.post("/organization", authMiddleware, (req, res) => {
 })
 
 app.post("/add-member-to-organization", authMiddleware, (req, res) => {
-    const userId = req.userId;
+
+    const userId = req.userId
     const organizationId = req.body.organizationId;
-    const memerUserUsername = req.body.memerUserUsername;
+    const memberUserUsername = req.body.memberUserUsername
 
-    const organization = ORGANIZATIONS.find(org => org.id === organizationId);
+    const organization = ORGANIZATIONS.find(org => org.id === organizationId)
 
-    if (!organization || organization.admin !== userId) {
-        res.status(411).json({
-            message: "Either this org doesnt exist or you are not an admin of this org"
+    if(!organization || organization.admin !== userId){
+        res.json({
+            message : "no such organization exist"
         })
-        return
     }
 
-    const memberUser = USERS.find(u => u.username === memerUserUsername);
+    const memberUser = USERS.find(u => u.username === memberUserUsername)
 
-    if (!memberUser) {
-        res.status(411).json({
-            message: "No user with this username exists in our db"
+    if(!memberUser){
+        res.json({
+            message : "no such user exist"
         })
-        return
     }
 
     organization.members.push(memberUser.id);
 
     res.json({
-        message: "New member added!"
+        message : "New member added!"
+    })
+
+})
+
+
+
+app.post("/board", authMiddleware,  (req, res) => {
+    const userid = req.userId;
+    const title = req.body.title;
+    const organizationId= req.body.organizationId;
+
+    const organization = ORGANIZATIONS.find(org => org.id === organizationId )
+    
+    if(!organization || organization.admin !== userid){
+        res.json({
+            message : "invalid organization"
+        })
+        return;
+    }
+
+    BOARDS.push({
+        id : BOARD_ID++,
+        title,
+        organizationId
+    })
+    
+    res.json({
+        message : "board created!",
+        id: BOARD_ID - 1 
     })
 })
 
-app.post("/board", (req, res) => {
-    
-})
 
-app.post("/issue", (req, res) => {
+app.post("/issue", authMiddleware , (req, res) => {
+    const userid = req.userId
+    const boardId = req.body.boardId
+    const issue = req.body.issue
+
+    const board = BOARDS.find(board=> board.id === boardId)
+
+    if(!board){
+       res.json({
+         message : "no such board exist"
+       })
+       return;
+    }
     
+
+    ISSUES.push({
+        id : ISSUES_ID++,
+        issue,
+        boardId,
+        Status : "UP_NEXT"
+    })
+
+    res.json({
+        message : "issue created",
+        id : ISSUES_ID - 1
+    })
 })
 
 //GET endpoints
@@ -126,8 +176,6 @@ app.get("/organization", authMiddleware, (req, res) => {
 
     const organization = ORGANIZATIONS.find(org => org.id === organizationId);
 
-    console.log(organization);
-    console.log(userId);
     if (!organization || organization.admin !== userId) {
         res.status(411).json({
             message: "Either this org doesnt exist or you are not an admin of this org"
@@ -149,30 +197,112 @@ app.get("/organization", authMiddleware, (req, res) => {
     })
 })
 
-app.get("/boards", (req, res) => {
 
+app.get("/boards", authMiddleware,  (req, res) => {
+
+    const userid = req.userId
+    const organizationid = parseInt(req.query.organizationid);
+
+    const ogranizations = ORGANIZATIONS.find(org => org.id === organizationid)
+
+    if(!ogranizations || ogranizations.admin!=userid){
+        res.json({
+            message : "no such org"
+        })
+
+        return
+    }
+    
+    const baords = BOARDS.filter(board => board.organizationId === organization.id)
+
+    res.json({
+        baords
+    })
     
 })
 
-app.get("/issues", (req, res) => {
+app.get("/issues", authMiddleware ,  (req, res) => {
+    const userid = req.userId;
+    const boardId = parseInt(req.query.boardId);
+
+    const board = BOARDS.find(board => board.id === boardId)
+
+    if(!board){
+        res.json({
+            message : "no such board exist"
+        }) 
+
+        return;
+    }
     
+    const issues = ISSUES.filter(issue => issue.boardId===board.id )
+
+    res.json({
+        issues
+    })
 })
 
-app.get("/members", (req, res) => {
+app.get("/members", authMiddleware , (req, res) => {
+    const userid = req.userId
+    const organizationid = parseInt(req.query.organizationid);
+
+    const organization = ORGANIZATIONS.find(org => org.id === organizationid)
+
+    if(!organization || organization.admin !==userid){
+        res.json({
+            message : "no such organization exist"
+        })
+        return;
+    }
+     res.json({
+        members: organization.members.map(memberId => {
+            const user = USERS.find(user => user.id === memberId);
+            return {
+                id: user.id,
+                username: user.username
+            }
+        })
+    })
 
 })
 
 
 // UPDATE
-app.put("/issues", (req, res) => {
+app.put("/issues", authMiddleware ,  (req, res) => {
 
+    const userid = req.userId;
+    const boardId = req.body.boardId;
+    const beforeTitle = req.body.beforeTitle;
+    const afterTitle = req.body.afterTitle
+
+    const board = BOARDS.find(board => board.id === boardId)
+    if(!board){
+        res.json({
+            message : "no such board exist"
+        })
+        return;
+    }
+
+    const issue = ISSUES.find(issue => issue.title === beforeTitle && issue.boardId === boardId)
+
+    if(!issue){
+        res.json({
+            message : "no issue with id exists"
+        })
+    }
+
+    issue.title = afterTitle
+
+    res.json({
+        message : "issue updated"
+    })
 })
 
 //DELETE -- FIND THE GBUG and fix it
 app.delete("/members", authMiddleware, (req, res) => {
     const userId = req.userId;
     const organizationId = req.body.organizationId;
-    const memerUserUsername = req.body.memberUserUsername;
+    const memberUserUsername = req.body.memberUserUsername;
 
     const organization = ORGANIZATIONS.find(org => org.id === organizationId);
 
@@ -183,7 +313,7 @@ app.delete("/members", authMiddleware, (req, res) => {
         return
     }
 
-    const memberUser = USERS.find(u => u.username === memerUserUsername);
+    const memberUser = USERS.find(u => u.username === memberUserUsername);
 
     if (!memberUser) {
         res.status(411).json({
@@ -192,7 +322,7 @@ app.delete("/members", authMiddleware, (req, res) => {
         return
     }
 
-    organization.members = organization.members.filter(user => user.id !== memberUser.id);
+    organization.members = organization.members.filter(id => id!== memberUser.id);
 
     res.json({
         message: "member deleted!"
